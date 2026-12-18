@@ -2,10 +2,12 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ETF Takip">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#17263d">
 <title>ETF Alım Takip</title>
 <script>document.documentElement.className="locked"</script>
@@ -41,15 +43,18 @@
   }
   color-scheme:dark;
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-y:none}
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;min-height:100dvh}
+input{-webkit-user-select:text;user-select:text}
 html,body{margin:0;background:var(--bg);color:var(--ink);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   font-size:16px;line-height:1.4}
 .num{font-variant-numeric:tabular-nums}
-header{background:var(--head);color:var(--headtx);padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+header{background:var(--head);color:var(--headtx);padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 14px calc(16px + env(safe-area-inset-left))}
 header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.2px}
 header p{margin:2px 0 0;font-size:13px;opacity:.75}
-main{padding:12px 12px calc(96px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+main{padding:12px calc(12px + env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));max-width:640px;margin:0 auto}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);
   border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;border:0;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:600;padding:14px 4px}
@@ -115,7 +120,7 @@ input[type=number],input[type=text],input[type=password]{width:100%;font:inherit
   background:var(--head);color:var(--headtx);padding:10px 16px;border-radius:8px;font-size:14px;display:none;z-index:30;max-width:90%}
 
 html.locked header,html.locked main,html.locked nav{visibility:hidden}
-#lock{position:fixed;inset:0;z-index:100;background:#17263d;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#lock{position:fixed;inset:0;height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);z-index:100;background:#17263d;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
 #lock.show{display:flex}
 #lock img{width:84px;height:84px;border-radius:50%;margin-bottom:14px}
 #lock h2{margin:0;font-size:20px}
@@ -129,6 +134,9 @@ html.locked header,html.locked main,html.locked nav{visibility:hidden}
 #pad button:active{background:rgba(255,255,255,.28)}
 #pad button.sm{font-size:16px;background:none}
 #pad button.go{font-size:17px;background:#2a8a57;font-weight:700}
+@media (min-height:820px){#pad{grid-template-columns:repeat(3,84px);gap:16px}#pad button{width:84px;height:84px;font-size:28px}#dots{margin-bottom:30px}}
+@media (prefers-reduced-motion:no-preference){#dots.shake{animation:sh .35s}}
+@keyframes sh{20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
 #lc{margin-top:18px;border:0;background:none;color:#fff;font:inherit;font-size:15px;opacity:.8;padding:10px;display:none}
 button:focus-visible,input:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
 </style>
@@ -491,6 +499,7 @@ document.addEventListener('change',ev=>{
   }
 });
 
+document.addEventListener('gesturestart',e=>e.preventDefault());
 /* ---------- ŞİFRE KİLİDİ ---------- */
 const PKEY='etf-pin-v1', FKEY='etf-pin-fail';
 const root=document.documentElement, lockEl=document.getElementById('lock');
@@ -517,18 +526,21 @@ function lkRender(){
   lkMsg(M[lk.mode]);
   lkDots();
   document.getElementById('lc').style.display=lk.cancel?'block':'none';
+  document.querySelector('#pad .go').style.visibility=(lk.mode==='setnew'||lk.mode==='confirm')?'visible':'hidden';
 }
 function lkDots(){
   const d=document.querySelectorAll('#dots i'), n=Math.min(lk.buf.length,4);
   d.forEach((el,i)=>el.classList.toggle('on',i<n));
 }
+let lkTimer=null;
+function lkClearTimer(){clearTimeout(lkTimer);lkTimer=null}
 function lkOpen(mode,cancel){
-  closeSheet();
+  closeSheet();lkClearTimer();
   lk={mode,buf:'',first:'',cancel:!!cancel};
   const img=document.querySelector('header img');if(img)document.getElementById('lkimg').src=img.src;
   root.classList.add('locked');lockEl.classList.add('show');lkRender();
 }
-function lkClose(){lockEl.classList.remove('show');root.classList.remove('locked');lk.buf=''}
+function lkClose(){lkClearTimer();lockEl.classList.remove('show');root.classList.remove('locked');lk.buf=''}
 async function lkGo(){
   const b=lk.buf;
   if(b.length<4){lkMsg('En az 4 hane gerekli.',true);return}
@@ -552,13 +564,39 @@ async function lkGo(){
     lk.buf='';lkDots();lkMsg('Şifre yanlış.',true);
   }
 }
+function lkWrong(){
+  const f=getFail();f.n++;if(f.n>=5)f.until=Date.now()+30000*(f.n-4);setFail(f);
+  lk.buf='';lkDots();lkMsg('Şifre yanlış. Tekrar dene.',true);
+  const d=document.getElementById('dots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');
+}
+function lkOk(){
+  setFail({n:0,until:0});
+  if(lk.mode==='old'){lk.mode='setnew';lk.buf='';lkRender();}else lkClose();
+}
+async function lkAuto(){
+  lkClearTimer();
+  const b=lk.buf, mode=lk.mode;
+  if(b.length<4||b.length>5)return;
+  const f=getFail(), wait=Math.ceil((f.until-Date.now())/1000);
+  if(wait>0){lk.buf='';lkDots();lkMsg('Çok fazla deneme. '+wait+' sn bekle.',true);return}
+  const rec=getPin();
+  if(!rec){lk.mode='setnew';lk.buf='';lkRender();return}
+  const ok=(await hashPin(b,rec.salt))===rec.h;
+  if(lk.buf!==b||lk.mode!==mode)return;
+  if(ok){lkOk();return}
+  if(b.length===5){lkWrong();return}
+  lkTimer=setTimeout(()=>{if(lk.buf===b&&lk.mode===mode)lkWrong()},1300);
+}
 function lkKey(k){
   if(!lockEl.classList.contains('show'))return;
-  if(k==='go'){lkGo();return}
+  const setup=(lk.mode==='setnew'||lk.mode==='confirm');
+  if(k==='go'){if(setup)lkGo();return}
+  lkClearTimer();
   if(k==='del'){lk.buf=lk.buf.slice(0,-1)}
   else if(/^[0-9]$/.test(k)&&lk.buf.length<5){lk.buf+=k}
   lkDots();
   if(lk.buf.length>0&&document.getElementById('lm').className==='err')lkMsg('');
+  if(!setup&&k!=='del')lkAuto();
 }
 document.getElementById('pad').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)lkKey(b.dataset.k)});
 document.getElementById('lc').addEventListener('click',lkClose);
